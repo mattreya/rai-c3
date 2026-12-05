@@ -1,4 +1,14 @@
-# Raicipe Protocol (`raicipe/0.1`)
+<p align="center">
+  <img src="raiolabsllc.png" alt="Raiolabs LLC Logo" width="220" />
+</p>
+
+<h1 align="center">Raicipe Protocol (<code>raicipe/0.1</code>)</h1>
+
+<p align="center">
+  <strong>From Raiolabs... the makers of RAI-OS and the first autonomous swarm operating system.</strong>
+</p>
+
+---
 
 A visual-first, 2D grid-encoded execution and inter-agent communication protocol designed to prevent instruction drift, enforce strict stage ordering, and enable deterministic Master/Worker handoffs across autonomous agent swarms.
 
