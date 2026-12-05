@@ -95,6 +95,11 @@
         "started_at": { "type": "string", "format": "date-time" },
         "completed_at": { "type": "string", "format": "date-time" },
         "evidence": {},
+        "strategies_tried": {
+          "type": "array",
+          "description": "Ordered log of distinct approaches attempted by the agent during error recovery.",
+          "items": { "type": "string", "minLength": 1 }
+        },
         "error": { "type": ["string", "null"] }
       }
     },
@@ -105,7 +110,7 @@
       "properties": {
         "status": {
           "type": "string",
-          "enum": ["pending", "ready", "running", "done", "failed", "blocked", "skipped"]
+          "enum": ["pending", "ready", "running", "retrying", "done", "failed", "blocked", "skipped"]
         },
         "attempt": {
           "type": "integer",
@@ -119,6 +124,11 @@
           "pattern": "^sha256:[a-f0-9]{64}$"
         },
         "evidence": {},
+        "strategies_tried": {
+          "type": "array",
+          "description": "Ordered log of distinct approaches attempted by the agent during error recovery.",
+          "items": { "type": "string", "minLength": 1 }
+        },
         "error": { "type": ["string", "null"] }
       }
     }

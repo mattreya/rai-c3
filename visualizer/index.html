@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAI-C3 Control Stack Visualizer — Raiolabs / RAI-OS</title>
+  <style>
+    :root {
+      --bg-deep: #060d18;
+      --bg-panel: #0b1526;
+      --bg-card: #101d33;
+      --bg-empty: #08101e;
+      --border-subtle: #1e3150;
+      --border-strong: #2d4a75;
+      --text-primary: #eaf2ff;
+      --text-secondary: #92a9cc;
+      --text-muted: #5d7499;
+
+      --cyan: #22d3ee;
+      --cyan-glow: rgba(34, 211, 238, 0.28);
+      --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.3);
+      --green: #10b981;
+      --green-bright: #34d399;
+      --green-bg: rgba(16, 185, 129, 0.17);
+      --green-glow: rgba(16, 185, 129, 0.45);
+      --red: #ef4444;
+      --red-bright: #f87171;
+      --red-bg: rgba(239, 68, 68, 0.22);
+      --red-glow: rgba(239, 68, 68, 0.65);
+      --purple: #a78bfa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top center, #0e1e38 0%, var(--bg-deep) 60%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 24px;
+      background: rgba(8, 16, 30, 0.92);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(8px);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand img {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      object-fit: cover;
+      background: #08111f;
+    }
+
+    .brand-text h1 {
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: rgba(34, 211, 238, 0.1);
+      color: var(--cyan);
+    }
+
+    .brand-text p {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .hash-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.74rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hash-badge strong {
+      color: var(--cyan);
+    }
+
+    /* Controls Bar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 24px;
+      background: rgba(11, 21, 38, 0.85);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    select, button, label.btn-file {
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: 8px;
+      padding: 7px 13px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    select:hover, button:hover, label.btn-file:hover {
+      border-color: var(--cyan);
+      background: #162845;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: #34d399;
+      color: #031911;
+    }
+
+    button.primary:hover {
+      filter: brightness(1.1);
+      background: linear-gradient(135deg, #059669, #10b981);
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+
+    button.danger:hover, button.danger.active {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: var(--red);
+      color: #fff;
+      box-shadow: 0 0 14px var(--red-glow);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .speed-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .speed-wrap input[type="range"] {
+      width: 72px;
+      accent-color: var(--cyan);
+    }
+
+    /* Main Workspace Layout */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 370px;
+      gap: 18px;
+      padding: 18px 24px 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Control Stack Container */
+    .stack-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+      overflow-x: auto;
+    }
+
+    .stack-meta {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stack-meta h2 {
+      font-size: 1.05rem;
+      color: var(--text-primary);
+    }
+
+    .stack-meta p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+    .dot.pending { background: #3b4f70; }
+    .dot.ready { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+    .dot.running { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+    .dot.retrying { background: var(--red); box-shadow: 0 0 8px var(--red); animation: pulseDot 0.65s infinite alternate; }
+    .dot.done { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+    @keyframes pulseDot {
+      from { opacity: 0.35; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1.2); }
+    }
+
+    /* Emitted Blueprint Banner */
+    .emitted-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(34, 211, 238, 0.14));
+      border: 1px solid var(--green);
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      animation: fadeSlideIn 0.35s ease;
+    }
+
+    .emitted-banner.visible {
+      display: flex;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 2D Control Stack Table */
+    table.c3-grid {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 5px;
+      table-layout: fixed;
+      min-width: 720px;
+    }
+
+    table.c3-grid th {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 6px 8px;
+      text-align: center;
+      background: rgba(16, 29, 51, 0.55);
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    table.c3-grid th.lane-col {
+      width: 240px;
+      text-align: left;
+      padding-left: 12px;
+    }
+
+    /* Spanning Preconditions & Postconditions */
+    td.span-bar {
+      padding: 10px 14px;
+      border-radius: 9px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-subtle);
+      transition: all 0.25s ease;
+      cursor: pointer;
+    }
+
+    .span-bar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .span-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.84rem;
+    }
+
+    .node-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(34, 211, 238, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      flex-shrink: 0;
+    }
+
+    /* Input Lane Column 0 */
+    td.lane-cell {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #0d182b;
+      border: 1px solid var(--border-subtle);
+      vertical-align: middle;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    td.lane-cell.highlight-dep {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.11);
+    }
+
+    .lane-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .lane-type {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .lane-label {
+      font-size: 0.82rem;
+      line-height: 1.3;
+      color: var(--text-primary);
+    }
+
+    /* Passive Wait / Pass-through Cell */
+    td.wait-cell {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(20, 34, 58, 0.28),
+        rgba(20, 34, 58, 0.28) 6px,
+        rgba(8, 16, 30, 0.45) 6px,
+        rgba(8, 16, 30, 0.45) 12px
+      );
+      border: 1px dashed rgba(45, 74, 117, 0.4);
+      border-radius: 8px;
+      text-align: center;
+      color: rgba(93, 116, 153, 0.45);
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      user-select: none;
+    }
+
+    /* Action Cells (The Cards in the 2D Control Stack) */
+    td.action-cell {
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 2px solid var(--border-subtle);
+      vertical-align: middle;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.18s ease, background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+      overflow: hidden;
+    }
+
+    td.action-cell:hover {
+      border-color: var(--cyan);
+    }
+
+    td.action-cell.selected {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    td.action-cell.highlight-dep {
+      box-shadow: inset 0 0 0 2px var(--cyan);
+    }
+
+    .cell-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .status-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(93, 116, 153, 0.22);
+      color: var(--text-secondary);
+    }
+
+    .cell-action {
+      font-size: 0.86rem;
+      font-weight: 650;
+      line-height: 1.35;
+      color: var(--text-primary);
+      text-align: center;
+      margin: 6px 0;
+    }
+
+    .cell-footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-top: 8px;
+    }
+
+    .role-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.68rem;
+      color: var(--purple);
+      background: rgba(167, 139, 250, 0.12);
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      padding: 1px 7px;
+      border-radius: 5px;
+    }
+
+    .attempt-tag {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+    }
+
+    .fault-armed-badge {
+      position: absolute;
+      bottom: 6px;
+      right: 7px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .retry-callout {
+      margin-top: 7px;
+      padding: 5px 7px;
+      border-radius: 6px;
+      background: rgba(127, 29, 29, 0.62);
+      border: 1px solid rgba(248, 113, 113, 0.7);
+      font-size: 0.7rem;
+      line-height: 1.3;
+      color: #fee2e2;
+      text-align: center;
+    }
+
+    /* Visual State Styling */
+    .state-ready {
+      border-color: rgba(34, 211, 238, 0.65) !important;
+      box-shadow: 0 0 12px var(--cyan-glow);
+    }
+    .state-ready .status-chip {
+      background: rgba(34, 211, 238, 0.2);
+      color: var(--cyan);
+    }
+
+    .state-running {
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.18), rgba(16, 29, 51, 0.95)) !important;
+      border-color: var(--amber) !important;
+      box-shadow: 0 0 18px var(--amber-glow);
+    }
+    .state-running::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 40%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--amber), #fde68a, transparent);
+      animation: sweep 1.1s linear infinite;
+    }
+    .state-running .status-chip {
+      background: rgba(245, 158, 11, 0.25);
+      color: #fcd34d;
+    }
+
+    @keyframes sweep {
+      0% { left: -40%; }
+      100% { left: 100%; }
+    }
+
+    /* GREEN COMPLETION */
+    .state-done, .state-passed {
+      background: linear-gradient(160deg, rgba(16, 185, 129, 0.28), rgba(6, 78, 59, 0.42)) !important;
+      border-color: var(--green-bright) !important;
+      box-shadow: 0 0 20px var(--green-glow), inset 0 0 18px rgba(16, 185, 129, 0.16);
+      animation: greenPop 0.42s ease;
+    }
+    .state-done .status-chip, .state-passed .status-chip {
+      background: var(--green);
+      color: #032217;
+    }
+    .state-done .node-tag, .state-passed .node-tag {
+      background: rgba(16, 185, 129, 0.25);
+      border-color: var(--green-bright);
+      color: #a7f3d0;
+    }
+
+    @keyframes greenPop {
+      0% { transform: scale(0.97); box-shadow: 0 0 34px rgba(52, 211, 153, 0.85); }
+      60% { transform: scale(1.015); }
+      100% { transform: scale(1); }
+    }
+
+    /* FLASHING RED ERROR & RETRY LOOP */
+    .state-retrying, .state-failed {
+      border-color: var(--red-bright) !important;
+      animation: flashRed 0.55s ease-in-out infinite alternate, microShake 0.36s ease;
+    }
+    .state-retrying .status-chip, .state-failed .status-chip {
+      background: var(--red);
+      color: #fff;
+    }
+    .state-retrying .node-tag, .state-failed .node-tag {
+      background: rgba(239, 68, 68, 0.32);
+      border-color: var(--red-bright);
+      color: #fecaca;
+    }
+
+    @keyframes flashRed {
+      0% {
+        background: rgba(127, 29, 29, 0.35);
+        box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+      }
+      100% {
+        background: rgba(239, 68, 68, 0.42);
+        box-shadow: 0 0 30px rgba(239, 68, 68, 0.92), inset 0 0 18px rgba(248, 113, 113, 0.35);
+      }
+    }
+
+    @keyframes microShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-4px); }
+      40% { transform: translateX(4px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+
+    /* Inspector Panel */
+    .inspector {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 165px);
+      overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+    }
+
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(8, 16, 30, 0.7);
+    }
+
+    .tab-btn {
+      flex: 1;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 11px 8px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+      justify-content: center;
+    }
+
+    .tab-btn:hover {
+      background: rgba(34, 211, 238, 0.06);
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      color: var(--cyan);
+      border-bottom-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.08);
+    }
+
+    .tab-content {
+      padding: 14px;
+      overflow-y: auto;
+      flex: 1;
+      font-size: 0.8rem;
+    }
+
+    .tab-pane {
+      display: none;
+    }
+    .tab-pane.active {
+      display: block;
+    }
+
+    /* Live Feed */
+    .log-entry {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border-left: 3px solid var(--border-strong);
+      background: rgba(16, 29, 51, 0.65);
+      margin-bottom: 8px;
+      font-size: 0.77rem;
+      line-height: 1.4;
+    }
+    .log-entry.info { border-left-color: var(--cyan); }
+    .log-entry.run { border-left-color: var(--amber); }
+    .log-entry.ok { border-left-color: var(--green); background: rgba(16, 185, 129, 0.09); }
+    .log-entry.err { border-left-color: var(--red); background: rgba(239, 68, 68, 0.14); color: #fecaca; }
+
+    .log-time {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.67rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    /* Cell Inspector Detail */
+    .kv-list {
+      display: grid;
+      gap: 10px;
+    }
+    .kv-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .kv-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .kv-val {
+      font-size: 0.8rem;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    pre.json-view {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      line-height: 1.45;
+      color: #c7d9f5;
+      background: #07101f;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+
+    .hint-bar {
+      margin-top: 12px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="../raiolabsllc.png" alt="Raiolabs LLC" onerror="this.style.display='none'" />
+      <div class="brand-text">
+        <h1>
+          RAI-C3 Control Stack
+          <span class="pill">rai-c3/0.1</span>
+        </h1>
+        <p>From Raiolabs — Command, Control &amp; Communications Visualizer for RAI-OS Autonomous Swarms</p>
+      </div>
+    </div>
+    <div class="hash-badge" title="Canonical SHA-256 of the immutable Master Blueprint">
+      <span>MASTER HASH:</span>
+      <strong id="templateHash">computing...</strong>
+    </div>
+  </header>
+
+  <section class="toolbar">
+    <div class="toolbar-group">
+      <select id="blueprintSelect" aria-label="Select RAI-C3 Blueprint">
+        <option value="verify-cors-policy">Verify Staging CORS Policy (Swarm Verification)</option>
+        <option value="remediate-cors-policy">Remediate Staging CORS Policy (Swarm Remediation)</option>
+        <option value="espresso-brownies">Espresso Brownies (Canonical Grid Reference)</option>
+      </select>
+      <label class="btn-file">
+        📂 Load .rai-c3.json
+        <input type="file" id="fileInput" accept=".json" />
+      </label>
+    </div>
+
+    <div class="toolbar-group">
+      <button id="btnRun" class="primary">▶ Run Swarm</button>
+      <button id="btnPause" disabled>⏸ Pause</button>
+      <button id="btnStep">⏭ Step</button>
+      <button id="btnReset">↺ Reset</button>
+      <button id="btnInject" class="danger" title="Force an error on the next/active cell so it flashes red and retries until green">⚡ Inject Error</button>
+    </div>
+
+    <div class="toolbar-group">
+      <label class="toggle-wrap" title="Automatically simulate a fault + adaptive retry loop during demo playback">
+        <input type="checkbox" id="chkAutoFault" checked />
+        Auto-Demo Fault &amp; Retry
+      </label>
+      <div class="speed-wrap">
+        <span>Speed</span>
+        <input type="range" id="speedRange" min="0.5" max="2.5" step="0.25" value="1" />
+        <span id="speedLabel">1.0x</span>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <section class="stack-panel">
+      <div class="stack-meta">
+        <div>
+          <h2 id="bpTitle">—</h2>
+          <p id="bpDesc">—</p>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="dot pending"></span>Pending</span>
+          <span class="legend-item"><span class="dot ready"></span>Ready</span>
+          <span class="legend-item"><span class="dot running"></span>Running</span>
+          <span class="legend-item"><span class="dot retrying"></span>Error → Retrying</span>
+          <span class="legend-item"><span class="dot done"></span>Done (Green)</span>
+        </div>
+      </div>
+
+      <table class="c3-grid" id="gridTable"></table>
+
+      <div class="emitted-banner" id="emittedBanner">
+        <div>
+          <strong>✅ Verification Complete — Linked Remediation Blueprint Emitted</strong>
+          <div style="font-size:0.78rem; color:#d1fae5; margin-top:2px;">
+            Worker Ledger emitted <code>remediate-cors-policy</code> cryptographically bound to this Master Hash.
+          </div>
+        </div>
+        <button id="btnLoadEmitted" class="primary">Load &amp; Run Remediation Blueprint →</button>
+      </div>
+
+      <div class="hint-bar">
+        <span>💡 Click any card to inspect its Left-Edge Projection DAG dependencies, or click <strong>⚡ Inject Error</strong> to force a red flash &amp; recovery loop.</span>
+        <span id="ledgerStatusBadge">Ledger: INITIALIZED</span>
+      </div>
+    </section>
+
+    <aside class="inspector">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="feed">Live C3 Feed</button>
+        <button class="tab-btn" data-tab="cell">Cell &amp; DAG</button>
+        <button class="tab-btn" data-tab="ledger">Worker Ledger</button>
+      </div>
+      <div class="tab-content">
+        <div class="tab-pane active" id="pane-feed"></div>
+        <div class="tab-pane" id="pane-cell">
+          <p style="color:var(--text-muted)">Click any cell in the 2D Control Stack to inspect its derived upstream dependencies, role, gate, and retry strategies.</p>
+        </div>
+        <div class="tab-pane" id="pane-ledger">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:0.72rem; color:var(--text-secondary);">Live <code>rai-c3-ledger/0.1</code></span>
+            <button id="btnDownloadLedger" style="padding:4px 9px; font-size:0.72rem;">⬇ Download JSON</button>
+          </div>
+          <pre class="json-view" id="ledgerJson"></pre>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // Built-in canonical RAI-C3 blueprints (mirrors examples/*.rai-c3.json so file:// works out of the box)
+    const BUILTIN_BLUEPRINTS = {
+      "verify-cors-policy": {
+        "protocol": "rai-c3/0.1",
+        "meta": {
+          "id": "verify-cors-policy",
+          "title": "Verify Staging CORS Policy Configuration",
+          "kind": "verification",
+          "version": "1.0.0",
+          "description": "Demonstrates parallel stage execution, join barriers, and remediation blueprint emission for an autonomous RAI-OS swarm.",
+          "tags": ["swarm", "verification", "dual-blueprint"]
+        },
+        "preconditions": [
+          {
+            "id": "P1",
+            "directive": "Confirm isolated staging sandbox is reachable and scope matches allowlist",
+            "role": "hermes.guard",
+            "gate": { "on_fail": "abort", "timeout_sec": 15 }
+          },
+          {
+            "id": "P2",
+            "directive": "Verify read-only mode is active; do not mutate staging configuration during verification",
+            "role": "hermes.guard",
+            "gate": { "on_fail": "abort" }
+          }
+        ],
+        "rows": [
+          { "id": "R1", "label": "Staging API base URL", "type": "endpoint", "source": "env://STAGING_API_URL" },
+          { "id": "R2", "label": "Allowed origins manifest", "type": "config", "source": "repo://config/cors.yaml" },
+          { "id": "R3", "label": "Untrusted origin test fixture", "type": "fixture", "value": "https://untrusted.example.invalid" },
+          { "id": "R4", "label": "Gateway middleware source", "type": "file", "source": "repo://src/middleware/cors.py" }
+        ],
+        "stages": ["Inspect", "Probe & Diff", "Synthesize", "Package"],
+        "cells": [
+          {
+            "id": "C1",
+            "rows": [1, 1],
+            "cols": [1, 1],
+            "action": "fetch baseline OPTIONS preflight headers",
+            "role": "hermes.inspector",
+            "output": { "name": "baseline_headers", "type": "json" },
+            "gate": { "max_retries": 3, "timeout_sec": 10, "on_fail": "retry" }
+          },
+          {
+            "id": "C2",
+            "rows": [2, 2],
+            "cols": [1, 1],
+            "action": "parse declared allowlist policy",
+            "role": "hermes.inspector",
+            "output": { "name": "expected_policy", "type": "json" }
+          },
+          {
+            "id": "C3",
+            "rows": [1, 3],
+            "cols": [2, 2],
+            "action": "compare preflight response for untrusted origin against expected allowlist",
+            "role": "hermes.verifier",
+            "output": { "name": "policy_diff", "type": "json" },
+            "gate": { "assert": "policy_diff.mismatch_detected == true", "max_retries": 3, "on_fail": "retry" }
+          },
+          {
+            "id": "C4",
+            "rows": [1, 4],
+            "cols": [3, 3],
+            "action": "trace mismatch to exact line/rule in gateway middleware",
+            "role": "hermes.analyzer",
+            "output": { "name": "root_cause_report", "type": "json" }
+          },
+          {
+            "id": "C5",
+            "rows": [1, 4],
+            "cols": [4, 4],
+            "action": "draft ordered remediation RAI-C3 blueprint targeting root cause",
+            "role": "hermes.remediator",
+            "output": { "name": "remediation_draft", "type": "rai-c3/0.1" }
+          }
+        ],
+        "postconditions": [
+          {
+            "id": "V1",
+            "directive": "Attach deterministic reproduction evidence and emit linked remediation RAI-C3 blueprint",
+            "role": "hermes.verifier",
+            "assert": "len(emitted_blueprints) == 1 && emitted_blueprints[0].meta.kind == 'remediation'",
+            "emits_blueprint_kind": "remediation"
+          }
+        ]
+      },
+
+      "remediate-cors-policy": {
+        "protocol": "rai-c3/0.1",
+        "meta": {
+          "id": "remediate-cors-policy",
+          "title": "Remediate Staging CORS Policy Configuration",
+          "kind": "remediation",
+          "version": "1.0.0",
+          "description": "Ordered mitigation blueprint emitted by verify-cors-policy to enforce strict origin allowlisting.",
+          "tags": ["swarm", "remediation", "dual-blueprint"],
+          "links": {
+            "remediates_template_hash": "sha256:35277cbb7cddee11320979c5c3a589324051884e9adb04e45d26ab61a4e59736",
+            "parent_run_id": "run-hermes-01-20261204-0001"
+          }
+        },
+        "preconditions": [
+          {
+            "id": "P1",
+            "directive": "Create isolated git branch and snapshot current staging middleware config for rollback",
+            "role": "hermes.remediator",
+            "gate": { "on_fail": "abort" }
+          }
+        ],
+        "rows": [
+          { "id": "R1", "label": "Gateway middleware source", "type": "file", "source": "repo://src/middleware/cors.py" },
+          { "id": "R2", "label": "Allowed origins manifest", "type": "config", "source": "repo://config/cors.yaml" },
+          { "id": "R3", "label": "CORS unit & integration test suite", "type": "file", "source": "repo://tests/test_cors.py" },
+          { "id": "R4", "label": "Staging deployment target", "type": "service", "source": "env://STAGING_API_URL" }
+        ],
+        "stages": ["Patch", "Test", "Deploy", "Verify"],
+        "cells": [
+          {
+            "id": "C1",
+            "rows": [1, 2],
+            "cols": [1, 1],
+            "action": "replace wildcard origin reflection with strict allowlist lookup from cors.yaml",
+            "role": "hermes.remediator",
+            "output": { "name": "cors_patch", "type": "git_diff" }
+          },
+          {
+            "id": "C2",
+            "rows": [3, 3],
+            "cols": [1, 1],
+            "action": "add regression test asserting untrusted origins receive no Access-Control-Allow-Origin header",
+            "role": "hermes.tester",
+            "output": { "name": "test_patch", "type": "git_diff" }
+          },
+          {
+            "id": "C3",
+            "rows": [1, 3],
+            "cols": [2, 2],
+            "action": "run unit and integration test suite",
+            "role": "hermes.tester",
+            "output": { "name": "test_report", "type": "json" },
+            "gate": { "assert": "test_report.failed == 0", "max_retries": 3, "on_fail": "retry" }
+          },
+          {
+            "id": "C4",
+            "rows": [1, 4],
+            "cols": [3, 3],
+            "action": "roll out patched middleware to staging sandbox",
+            "role": "hermes.deployer",
+            "output": { "name": "deploy_receipt", "type": "json" },
+            "gate": { "timeout_sec": 120, "on_fail": "retry", "max_retries": 3 }
+          },
+          {
+            "id": "C5",
+            "rows": [1, 4],
+            "cols": [4, 4],
+            "action": "re-execute verify-cors-policy against staging and confirm mismatch is resolved",
+            "role": "hermes.verifier",
+            "output": { "name": "regression_result", "type": "json" },
+            "gate": { "assert": "regression_result.reproduced == false", "on_fail": "retry", "max_retries": 3 }
+          }
+        ],
+        "postconditions": [
+          {
+            "id": "V1",
+            "directive": "Confirm rollback snapshot is clean and submit verified remediation ledger to Master Bot",
+            "role": "hermes.verifier",
+            "assert": "regression_result.reproduced == false && test_report.failed == 0"
+          }
+        ]
+      },
+
+      "espresso-brownies": {
+        "protocol": "rai-c3/0.1",
+        "meta": {
+          "id": "espresso-brownies",
+          "title": "Espresso Brownies (Canonical Grid Example)",
+          "kind": "workflow",
+          "version": "1.0.0",
+          "description": "1:1 RAI-C3 encoding of the reference tabular recipe grid screenshot.",
+          "tags": ["reference", "hello-world"]
+        },
+        "preconditions": [
+          { "id": "P1", "directive": "Butter and flour an 8x8-in pan" },
+          { "id": "P2", "directive": "Preheat oven to 350°F (170°C)" }
+        ],
+        "rows": [
+          { "id": "R1", "label": "4 oz (115 g) unsalted butter", "type": "ingredient" },
+          { "id": "R2", "label": "1 cup (200 g) sugar", "type": "ingredient" },
+          { "id": "R3", "label": "1/4 tsp. (2.5 mL) vanilla extract", "type": "ingredient" },
+          { "id": "R4", "label": "1 shot (4 Tbs; 60 mL) fresh brewed espresso or very strong coffee", "type": "ingredient" },
+          { "id": "R5", "label": "2 large (100 g) eggs", "type": "ingredient" },
+          { "id": "R6", "label": "1/2 cup (80 g) all-purpose flour", "type": "ingredient" },
+          { "id": "R7", "label": "1/3 cup (80 g) Hershey's cocoa powder", "type": "ingredient" },
+          { "id": "R8", "label": "1/4 tsp. (1.3 g) baking soda", "type": "ingredient" },
+          { "id": "R9", "label": "1/4 tsp. (1.5 g) table salt", "type": "ingredient" }
+        ],
+        "cells": [
+          { "id": "C1", "rows": [1, 1], "cols": [1, 1], "action": "melt" },
+          { "id": "C2", "rows": [1, 4], "cols": [2, 2], "action": "mix" },
+          { "id": "C3", "rows": [1, 5], "cols": [3, 3], "action": "mix" },
+          { "id": "C4", "rows": [1, 9], "cols": [4, 4], "action": "fold in" },
+          { "id": "C5", "rows": [1, 9], "cols": [5, 5], "action": "bake 350°F (170°C) 30 to 40 min" }
+        ],
+        "postconditions": []
+      }
+    };
+
+    const RECOVERY_STRATEGIES = [
+      "Primary approach failed assertion — switching to alternate parameter profile",
+      "Isolated root failure context — re-running with strict schema guard & fallback handler",
+      "Adaptive synthesis converged — verifying clean deterministic output"
+    ];
+
+    // Runtime state
+    let currentBlueprint = null;
+    let currentHash = "";
+    let dag = {};
+    let ledger = null;
+    let selectedCellId = null;
+    let armedFaults = new Set(); // cell IDs armed to flash red & retry
+    let injectNextFault = false;
+    let isPlaying = false;
+    let tickTimer = null;
+    let speed = 1.0;
+    let logs = [];
+
+    // Canonical JSON serializer (sorted keys, no extra whitespace) + SHA-256
+    function canonicalStringify(value) {
+      if (value === null || typeof value !== "object") {
+        return JSON.stringify(value);
+      }
+      if (Array.isArray(value)) {
+        return "[" + value.map(canonicalStringify).join(",") + "]";
+      }
+      const keys = Object.keys(value).sort();
+      return "{" + keys.map(k => JSON.stringify(k) + ":" + canonicalStringify(value[k])).join(",") + "}";
+    }
+
+    async function computeTemplateHash(bp) {
+      const data = new TextEncoder().encode(canonicalStringify(bp));
+      if (window.crypto && crypto.subtle) {
+        const digest = await crypto.subtle.digest("SHA-256", data);
+        const hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+        return "sha256:" + hex;
+      }
+      return "sha256:(subtle-crypto-unavailable)";
+    }
+
+    // SPEC.md Section 4.2: Left-Edge Projection DAG derivation
+    function deriveDAG(bp) {
+      const nRows = bp.rows.length;
+      const nCols = Math.max(
+        ...(bp.cells.map(c => c.cols[1])),
+        Array.isArray(bp.stages) ? bp.stages.length : (typeof bp.stages === "number" ? bp.stages : 1)
+      );
+      const occ = new Map();
+      for (const c of bp.cells) {
+        for (let r = c.rows[0]; r <= c.rows[1]; r++) {
+          for (let col = c.cols[0]; col <= c.cols[1]; col++) {
+            occ.set(`${r},${col}`, c.id);
+          }
+        }
+      }
+      const deps = {};
+      const cellIds = new Set(bp.cells.map(c => c.id));
+      for (const c of bp.cells) {
+        const upCells = [];
+        const directRows = [];
+        for (let r = c.rows[0]; r <= c.rows[1]; r++) {
+          let found = null;
+          for (let col = c.cols[0] - 1; col >= 1; col--) {
+            if (occ.has(`${r},${col}`)) {
+              found = occ.get(`${r},${col}`);
+              break;
+            }
+          }
+          if (found) {
+            if (!upCells.includes(found)) upCells.push(found);
+          } else {
+            const rid = bp.rows[r - 1].id;
+            if (!directRows.includes(rid)) directRows.push(rid);
+          }
+        }
+        if (Array.isArray(c.refs)) {
+          for (const ref of c.refs) {
+            if (cellIds.has(ref) && !upCells.includes(ref)) upCells.push(ref);
+            else if (!cellIds.has(ref) && !directRows.includes(ref)) directRows.push(ref);
+          }
+        }
+        deps[c.id] = { upstream_cells: upCells, direct_rows: directRows };
+      }
+      // Compute downstream dependents for UI feedback
+      const downstream = {};
+      for (const c of bp.cells) downstream[c.id] = [];
+      for (const [cid, d] of Object.entries(deps)) {
+        for (const u of d.upstream_cells) {
+          downstream[u].push(cid);
+        }
+      }
+      return { nRows, nCols, occ, deps, downstream };
+    }
+
+    function nowIso() {
+      return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+    }
+
+    function addLog(kind, msg) {
+      const time = new Date().toTimeString().slice(0, 8);
+      logs.unshift({ kind, time, msg });
+      if (logs.length > 80) logs.pop();
+      renderFeed();
+    }
+
+    function createFreshLedger(bp, hash) {
+      const ts = nowIso();
+      const preStates = {};
+      for (const p of (bp.preconditions || [])) {
+        preStates[p.id] = { status: "pending" };
+      }
+      const cellStates = {};
+      for (const c of bp.cells) {
+        cellStates[c.id] = { status: "pending", attempt: 0, strategies_tried: [] };
+      }
+      const postStates = {};
+      for (const v of (bp.postconditions || [])) {
+        postStates[v.id] = { status: "pending" };
+      }
+      return {
+        protocol: "rai-c3-ledger/0.1",
+        run_id: `run-raios-${Date.now().toString(36)}`,
+        agent_id: "hermes-swarm-worker",
+        master_id: bp.meta.id,
+        template_hash: hash,
+        status: "initialized",
+        created_at: ts,
+        updated_at: ts,
+        precondition_states: preStates,
+        cell_states: cellStates,
+        postcondition_states: postStates,
+        emitted_blueprints: []
+      };
+    }
+
+    function allPreconditionsPassed() {
+      return (currentBlueprint.preconditions || []).every(
+        p => ledger.precondition_states[p.id].status === "passed"
+      );
+    }
+
+    function allCellsDone() {
+      return currentBlueprint.cells.every(
+        c => ledger.cell_states[c.id].status === "done"
+      );
+    }
+
+    function refreshReadyCells() {
+      if (!allPreconditionsPassed()) return;
+      for (const c of currentBlueprint.cells) {
+        const st = ledger.cell_states[c.id];
+        if (st.status === "pending") {
+          const up = dag.deps[c.id].upstream_cells;
+          if (up.every(uid => ledger.cell_states[uid].status === "done")) {
+            st.status = "ready";
+          }
+        }
+      }
+    }
+
+    async function loadBlueprint(bp) {
+      stopPlay();
+      currentBlueprint = JSON.parse(JSON.stringify(bp));
+      currentHash = await computeTemplateHash(currentBlueprint);
+      dag = deriveDAG(currentBlueprint);
+      selectedCellId = currentBlueprint.cells[0]?.id || null;
+      resetExecution();
+    }
+
+    function resetExecution() {
+      stopPlay();
+      armedFaults.clear();
+      injectNextFault = false;
+      document.getElementById("btnInject").classList.remove("active");
+      document.getElementById("emittedBanner").classList.remove("visible");
+
+      // If Auto-Demo Fault is checked, arm a realistic middle cell so user immediately sees flashing red -> retry -> green
+      if (document.getElementById("chkAutoFault").checked && currentBlueprint.cells.length >= 3) {
+        const midCell = currentBlueprint.cells[Math.min(2, currentBlueprint.cells.length - 1)];
+        armedFaults.add(midCell.id);
+      }
+
+      ledger = createFreshLedger(currentBlueprint, currentHash);
+      logs = [];
+      document.getElementById("templateHash").textContent = currentHash.slice(0, 22) + "...";
+      document.getElementById("bpTitle").textContent = `${currentBlueprint.meta.title} (${currentBlueprint.meta.kind})`;
+      document.getElementById("bpDesc").textContent = currentBlueprint.meta.description || "";
+      addLog("info", `Master Blueprint locked (${currentHash.slice(0, 19)}...). Worker Ledger forked.`);
+      if (armedFaults.size > 0) {
+        addLog("info", `Auto-demo fault armed on ${Array.from(armedFaults).join(", ")} to showcase flashing-red retry recovery.`);
+      }
+      renderAll();
+    }
+
+    // One deterministic tick of the RAI-C3 swarm engine
+    function stepEngine() {
+      if (ledger.status === "completed") {
+        stopPlay();
+        return;
+      }
+      ledger.status = "running";
+      ledger.updated_at = nowIso();
+
+      // 1. Preconditions first (top full-width rows)
+      for (const p of (currentBlueprint.preconditions || [])) {
+        const ps = ledger.precondition_states[p.id];
+        if (ps.status === "pending") {
+          ps.status = "running";
+          ps.started_at = nowIso();
+          addLog("run", `[${p.id}] Verifying precondition: ${p.directive}`);
+          renderAll();
+          return;
+        }
+        if (ps.status === "running") {
+          ps.status = "passed";
+          ps.completed_at = nowIso();
+          ps.evidence = "Pre-flight invariant satisfied";
+          addLog("ok", `[${p.id}] PASSED — Precondition green.`);
+          refreshReadyCells();
+          renderAll();
+          return;
+        }
+      }
+
+      refreshReadyCells();
+
+      // 2. Any cells currently flashing RED (retrying) -> force agent to try a new strategy until green!
+      const retryingCells = currentBlueprint.cells.filter(c => ledger.cell_states[c.id].status === "retrying");
+      if (retryingCells.length > 0) {
+        for (const c of retryingCells) {
+          const st = ledger.cell_states[c.id];
+          const neededAttempts = st._faultCountTarget || 2;
+          if (st.attempt < neededAttempts) {
+            st.attempt += 1;
+            const strat = RECOVERY_STRATEGIES[(st.attempt - 2) % RECOVERY_STRATEGIES.length];
+            st.strategies_tried.push(`Attempt ${st.attempt}: ${strat}`);
+            st.error = `Strategy ${st.attempt - 1} failed gate check — barrier locked, trying new strategy...`;
+            addLog("err", `[${c.id}] RED ALERT (Attempt ${st.attempt}) — Barrier locked! Agent pivoting: ${strat}`);
+          } else {
+            // New strategy succeeds -> turns back GREEN!
+            st.status = "done";
+            st.completed_at = nowIso();
+            st.error = null;
+            st.strategies_tried.push(`Attempt ${st.attempt}: New approach verified — gate passed`);
+            st.output = { status: "recovered_ok", attempts: st.attempt };
+            addLog("ok", `[${c.id}] RECOVERED → GREEN on Attempt ${st.attempt}! Downstream barrier unlocked.`);
+          }
+        }
+        refreshReadyCells();
+        renderAll();
+        return;
+      }
+
+      // 3. Any cells currently RUNNING -> complete to GREEN, or flash RED if a fault is armed/injected
+      const runningCells = currentBlueprint.cells.filter(c => ledger.cell_states[c.id].status === "running");
+      if (runningCells.length > 0) {
+        for (const c of runningCells) {
+          const st = ledger.cell_states[c.id];
+          const triggerFault = armedFaults.has(c.id) || injectNextFault;
+          if (triggerFault) {
+            armedFaults.delete(c.id);
+            injectNextFault = false;
+            document.getElementById("btnInject").classList.remove("active");
+            st.status = "retrying";
+            st._faultCountTarget = st.attempt + 2; // requires trying 2 new approaches before turning green
+            st.error = "Gate assertion failed — forcing agent to backtrack and try a new approach";
+            st.strategies_tried.push(`Attempt ${st.attempt}: Initial strategy failed`);
+            const blockedDown = dag.downstream[c.id] || [];
+            addLog("err", `[${c.id}] ERROR! Flashing RED — ${blockedDown.length ? `Locking downstream (${blockedDown.join(", ")})` : "Holding postconditions"} until agent finds a working strategy.`);
+          } else {
+            st.status = "done";
+            st.completed_at = nowIso();
+            st.error = null;
+            st.output = { artifact: c.output?.name || `${c.id}_result`, verified: true };
+            addLog("ok", `[${c.id}] DONE → GREEN (${c.action}).`);
+          }
+        }
+        refreshReadyCells();
+        renderAll();
+        return;
+      }
+
+      // 4. Launch ALL READY cells in parallel (true column parallelism!)
+      const readyCells = currentBlueprint.cells.filter(c => ledger.cell_states[c.id].status === "ready");
+      if (readyCells.length > 0) {
+        const names = readyCells.map(c => c.id).join(" + ");
+        for (const c of readyCells) {
+          const st = ledger.cell_states[c.id];
+          st.status = "running";
+          st.attempt += 1;
+          st.started_at = nowIso();
+        }
+        addLog("run", readyCells.length > 1
+          ? `Parallel stage launch: [${names}] executing concurrently.`
+          : `[${names}] Barriers cleared — agent executing.`
+        );
+        renderAll();
+        return;
+      }
+
+      // 5. Postconditions (bottom full-width rows)
+      if (allCellsDone()) {
+        const posts = currentBlueprint.postconditions || [];
+        for (const v of posts) {
+          const vs = ledger.postcondition_states[v.id];
+          if (vs.status === "pending") {
+            vs.status = "running";
+            vs.started_at = nowIso();
+            addLog("run", `[${v.id}] Evaluating postcondition gate: ${v.directive}`);
+            renderAll();
+            return;
+          }
+          if (vs.status === "running") {
+            vs.status = "passed";
+            vs.completed_at = nowIso();
+            vs.evidence = "Postcondition verified";
+            if (v.emits_blueprint_kind === "remediation") {
+              ledger.emitted_blueprints = [BUILTIN_BLUEPRINTS["remediate-cors-policy"]];
+              document.getElementById("emittedBanner").classList.add("visible");
+              addLog("ok", `[${v.id}] PASSED — Emitted linked Remediation Blueprint (remediate-cors-policy).`);
+            } else {
+              addLog("ok", `[${v.id}] PASSED — Postcondition green.`);
+            }
+            renderAll();
+            return;
+          }
+        }
+
+        // Everything passed -> mission complete!
+        ledger.status = "completed";
+        ledger.updated_at = nowIso();
+        addLog("ok", `MISSION COMPLETE — All RAI-C3 cells green. Worker Ledger ready for Master Bot audit.`);
+        stopPlay();
+        renderAll();
+      }
+    }
+
+    function startPlay() {
+      if (ledger.status === "completed") resetExecution();
+      isPlaying = true;
+      document.getElementById("btnRun").disabled = true;
+      document.getElementById("btnPause").disabled = false;
+      scheduleNextTick();
+    }
+
+    function stopPlay() {
+      isPlaying = false;
+      clearTimeout(tickTimer);
+      tickTimer = null;
+      document.getElementById("btnRun").disabled = false;
+      document.getElementById("btnPause").disabled = true;
+    }
+
+    function scheduleNextTick() {
+      if (!isPlaying) return;
+      const delay = Math.round(950 / speed);
+      tickTimer = setTimeout(() => {
+        stepEngine();
+        if (isPlaying) scheduleNextTick();
+      }, delay);
+    }
+
+    // Render the true 2D merged-cell Control Stack <table>
+    function renderGrid() {
+      const table = document.getElementById("gridTable");
+      const bp = currentBlueprint;
+      const { nRows, nCols, occ } = dag;
+      const totalCols = nCols + 1;
+
+      const stageNames = Array.isArray(bp.stages)
+        ? bp.stages
+        : Array.from({ length: nCols }, (_, i) => `Stage ${i + 1}`);
+
+      const cellMap = new Map(bp.cells.map(c => [c.id, c]));
+      const selDeps = selectedCellId && dag.deps[selectedCellId] ? dag.deps[selectedCellId] : null;
+
+      let html = "<thead><tr><th class='lane-col'>Input Lanes (Col 0)</th>";
+      for (let c = 1; c <= nCols; c++) {
+        html += `<th>Stage ${c}${stageNames[c - 1] && stageNames[c - 1] !== `Stage ${c}` ? ` · ${escapeHtml(stageNames[c - 1])}` : ""}</th>`;
+      }
+      html += "</tr></thead><tbody>";
+
+      // Top full-width Preconditions
+      for (const p of (bp.preconditions || [])) {
+        const ps = ledger.precondition_states[p.id];
+        html += `<tr><td class="span-bar state-${ps.status}" colspan="${totalCols}" data-node="${p.id}">
+          <div class="span-bar-inner">
+            <div class="span-bar-left">
+              <span class="node-tag">${escapeHtml(p.id)}</span>
+              <span><strong>PRECONDITION:</strong> ${escapeHtml(p.directive)}</span>
+            </div>
+            <span class="status-chip">${ps.status === "passed" ? "✓ PASSED" : ps.status.toUpperCase()}</span>
+          </div>
+        </td></tr>`;
+      }
+
+      // Track rendered coordinates so merged cells & merged wait-blocks emit exact rowspan/colspan
+      const rendered = new Set();
+
+      for (let r = 1; r <= nRows; r++) {
+        const row = bp.rows[r - 1];
+        const isDepRow = selDeps && selDeps.direct_rows.includes(row.id);
+        html += `<tr>`;
+        html += `<td class="lane-cell ${isDepRow ? "highlight-dep" : ""}">
+          <div class="lane-top">
+            <span class="node-tag">${escapeHtml(row.id)}</span>
+            ${row.type ? `<span class="lane-type">${escapeHtml(row.type)}</span>` : ""}
+          </div>
+          <div class="lane-label">${escapeHtml(row.label)}</div>
+        </td>`;
+
+        for (let col = 1; col <= nCols; col++) {
+          const key = `${r},${col}`;
+          if (rendered.has(key)) continue;
+
+          if (occ.has(key)) {
+            const cid = occ.get(key);
+            const cell = cellMap.get(cid);
+            const rs = cell.rows[1] - cell.rows[0] + 1;
+            const cs = cell.cols[1] - cell.cols[0] + 1;
+            for (let rr = cell.rows[0]; rr <= cell.rows[1]; rr++) {
+              for (let cc = cell.cols[0]; cc <= cell.cols[1]; cc++) {
+                rendered.add(`${rr},${cc}`);
+              }
+            }
+            const st = ledger.cell_states[cid];
+            const isSel = selectedCellId === cid;
+            const isDepCell = selDeps && selDeps.upstream_cells.includes(cid);
+            const isArmed = armedFaults.has(cid);
+            const statusLabel =
+              st.status === "done" ? "✓ GREEN" :
+              st.status === "retrying" ? "⚠ RETRYING" :
+              st.status.toUpperCase();
+
+            html += `<td class="action-cell state-${st.status} ${isSel ? "selected" : ""} ${isDepCell ? "highlight-dep" : ""}"
+              rowspan="${rs}" colspan="${cs}" data-cell-id="${escapeHtml(cid)}">
+              <div class="cell-header">
+                <span class="node-tag">${escapeHtml(cid)}</span>
+                <span class="status-chip">${statusLabel}</span>
+              </div>
+              <div class="cell-action">${escapeHtml(cell.action)}</div>
+              <div class="cell-footer">
+                ${cell.role ? `<span class="role-tag">@${escapeHtml(cell.role)}</span>` : ""}
+                ${st.attempt > 0 ? `<span class="attempt-tag">Attempt ${st.attempt}${st.status === "done" && st.attempt > 1 ? " · Recovered" : ""}</span>` : ""}
+              </div>
+              ${st.status === "retrying" ? `<div class="retry-callout">🔴 ERROR — Trying new strategy<br/>Downstream barrier locked</div>` : ""}
+              ${isArmed && st.status !== "done" && st.status !== "retrying" ? `<span class="fault-armed-badge">⚡ Fault Armed</span>` : ""}
+            </td>`;
+          } else {
+            // Merge maximal rectangle of empty wait cells for clean visual matching
+            let maxC = col;
+            while (maxC + 1 <= nCols && !occ.has(`${r},${maxC + 1}`) && !rendered.has(`${r},${maxC + 1}`)) {
+              maxC++;
+            }
+            let maxR = r;
+            outer: while (maxR + 1 <= nRows) {
+              for (let cc = col; cc <= maxC; cc++) {
+                if (occ.has(`${maxR + 1},${cc}`) || rendered.has(`${maxR + 1},${cc}`)) break outer;
+              }
+              maxR++;
+            }
+            for (let rr = r; rr <= maxR; rr++) {
+              for (let cc = col; cc <= maxC; cc++) {
+                rendered.add(`${rr},${cc}`);
+              }
+            }
+            const rs = maxR - r + 1;
+            const cs = maxC - col + 1;
+            html += `<td class="wait-cell" rowspan="${rs}" colspan="${cs}">wait</td>`;
+          }
+        }
+        html += `</tr>`;
+      }
+
+      // Bottom full-width Postconditions
+      for (const v of (bp.postconditions || [])) {
+        const vs = ledger.postcondition_states[v.id];
+        html += `<tr><td class="span-bar state-${vs.status}" colspan="${totalCols}" data-node="${v.id}">
+          <div class="span-bar-inner">
+            <div class="span-bar-left">
+              <span class="node-tag">${escapeHtml(v.id)}</span>
+              <span><strong>POSTCONDITION:</strong> ${escapeHtml(v.directive)}</span>
+            </div>
+            <span class="status-chip">${vs.status === "passed" ? "✓ VERIFIED" : vs.status.toUpperCase()}</span>
+          </div>
+        </td></tr>`;
+      }
+
+      html += "</tbody>";
+      table.innerHTML = html;
+
+      // Bind cell clicks: select cell & allow toggling/forcing a fault on double-click or via inspector button
+      table.querySelectorAll("td.action-cell").forEach(td => {
+        td.addEventListener("click", () => {
+          selectedCellId = td.dataset.cellId;
+          renderAll();
+        });
+      });
+    }
+
+    function renderFeed() {
+      const pane = document.getElementById("pane-feed");
+      pane.innerHTML = logs.map(l => `
+        <div class="log-entry ${l.kind}">
+          <div class="log-time">${l.time}</div>
+          <div>${escapeHtml(l.msg)}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderCellInspector() {
+      const pane = document.getElementById("pane-cell");
+      if (!selectedCellId) {
+        pane.innerHTML = `<p style="color:var(--text-muted)">Select a cell in the grid to inspect.</p>`;
+        return;
+      }
+      const cell = currentBlueprint.cells.find(c => c.id === selectedCellId);
+      if (!cell) return;
+      const st = ledger.cell_states[selectedCellId];
+      const dep = dag.deps[selectedCellId];
+      const down = dag.downstream[selectedCellId] || [];
+      const isArmed = armedFaults.has(selectedCellId);
+
+      pane.innerHTML = `
+        <div class="kv-list">
+          <div class="kv-box">
+            <div class="kv-label">Selected Cell</div>
+            <div class="kv-val">
+              <strong>${escapeHtml(cell.id)}</strong> — ${escapeHtml(cell.action)}<br/>
+              <span style="color:var(--text-secondary); font-size:0.74rem;">
+                Span: rows [${cell.rows[0]}..${cell.rows[1]}], cols [${cell.cols[0]}..${cell.cols[1]}]
+                ${cell.role ? ` · Role: @${escapeHtml(cell.role)}` : ""}
+              </span>
+            </div>
+          </div>
+
+          <div class="kv-box">
+            <div class="kv-label">Live State &amp; Interactive Fault Control</div>
+            <div class="kv-val" style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <span>Status: <strong>${st.status.toUpperCase()}</strong> (Attempt ${st.attempt})</span>
+              <button id="btnCellFault" class="danger ${isArmed ? "active" : ""}" style="padding:4px 9px; font-size:0.72rem;">
+                ${st.status === "done" ? "⚡ Force Re-Test Fault" : isArmed ? "⚡ Fault Armed (Click to Clear)" : "⚡ Arm Fault on " + escapeHtml(cell.id)}
+              </button>
+            </div>
+          </div>
+
+          <div class="kv-box">
+            <div class="kv-label">Left-Edge Projection Dependencies (Barrier Inputs)</div>
+            <div class="kv-val">
+              Upstream Cells: <code>${dep.upstream_cells.length ? dep.upstream_cells.join(", ") : "none (Stage 1 parallel)"}</code><br/>
+              Direct Input Rows: <code>${dep.direct_rows.length ? dep.direct_rows.join(", ") : "none"}</code><br/>
+              Downstream Dependents: <code>${down.length ? down.join(", ") : "terminal → postconditions"}</code>
+            </div>
+          </div>
+
+          ${st.strategies_tried.length ? `
+            <div class="kv-box" style="border-color: rgba(248,113,113,0.45);">
+              <div class="kv-label">Adaptive Recovery Log (strategies_tried)</div>
+              <div class="kv-val">
+                ${st.strategies_tried.map(s => `<div style="margin-bottom:4px;">• ${escapeHtml(s)}</div>`).join("")}
+              </div>
+            </div>
+          ` : ""}
+
+          ${cell.gate ? `
+            <div class="kv-box">
+              <div class="kv-label">Gate Contract</div>
+              <pre class="json-view">${escapeHtml(JSON.stringify(cell.gate, null, 2))}</pre>
+            </div>
+          ` : ""}
+        </div>
+      `;
+
+      document.getElementById("btnCellFault").addEventListener("click", () => {
+        if (st.status === "done") {
+          // Force a completed cell back into flashing RED recovery!
+          st.status = "retrying";
+          st._faultCountTarget = st.attempt + 2;
+          st.error = "Manual fault injected — forcing agent back to retry with a new strategy";
+          st.strategies_tried.push(`Attempt ${st.attempt}: Regression fault injected`);
+          if (ledger.status === "completed") ledger.status = "running";
+          addLog("err", `[${cell.id}] Manual fault injected! Cell flashing RED — agent forced to re-solve until green.`);
+        } else if (armedFaults.has(cell.id)) {
+          armedFaults.delete(cell.id);
+          addLog("info", `[${cell.id}] Cleared armed fault.`);
+        } else {
+          armedFaults.add(cell.id);
+          addLog("info", `[${cell.id}] Fault armed — will flash RED on execution and force adaptive retry.`);
+        }
+        renderAll();
+      });
+    }
+
+    function renderLedger() {
+      // Strip internal simulation helper keys before displaying spec-clean ledger
+      const clean = JSON.parse(JSON.stringify(ledger));
+      for (const st of Object.values(clean.cell_states)) {
+        delete st._faultCountTarget;
+        if (st.strategies_tried && st.strategies_tried.length === 0) delete st.strategies_tried;
+      }
+      document.getElementById("ledgerJson").textContent = JSON.stringify(clean, null, 2);
+      document.getElementById("ledgerStatusBadge").textContent = `Ledger: ${ledger.status.toUpperCase()}`;
+    }
+
+    function renderAll() {
+      renderGrid();
+      renderCellInspector();
+      renderLedger();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Event Wiring
+    document.getElementById("blueprintSelect").addEventListener("change", e => {
+      loadBlueprint(BUILTIN_BLUEPRINTS[e.target.value]);
+    });
+
+    document.getElementById("fileInput").addEventListener("change", async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        if (parsed.protocol !== "rai-c3/0.1" || !Array.isArray(parsed.rows) || !Array.isArray(parsed.cells)) {
+          alert("File must be a valid rai-c3/0.1 Master Blueprint JSON.");
+          return;
+        }
+        await loadBlueprint(parsed);
+        addLog("info", `Loaded custom blueprint from ${file.name}.`);
+      } catch (err) {
+        alert("Failed to parse JSON: " + err.message);
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("btnRun").addEventListener("click", startPlay);
+    document.getElementById("btnPause").addEventListener("click", stopPlay);
+    document.getElementById("btnStep").addEventListener("click", () => { stopPlay(); stepEngine(); });
+    document.getElementById("btnReset").addEventListener("click", resetExecution);
+
+    document.getElementById("btnInject").addEventListener("click", () => {
+      injectNextFault = !injectNextFault;
+      document.getElementById("btnInject").classList.toggle("active", injectNextFault);
+      addLog("info", injectNextFault
+        ? "Fault injection armed: next active cell will flash RED and force adaptive retry until green."
+        : "Fault injection disarmed."
+      );
+    });
+
+    document.getElementById("speedRange").addEventListener("input", e => {
+      speed = parseFloat(e.target.value);
+      document.getElementById("speedLabel").textContent = speed.toFixed(2).replace(/0$/, "") + "x";
+    });
+
+    document.getElementById("btnLoadEmitted").addEventListener("click", () => {
+      document.getElementById("blueprintSelect").value = "remediate-cors-policy";
+      loadBlueprint(BUILTIN_BLUEPRINTS["remediate-cors-policy"]).then(startPlay);
+    });
+
+    document.getElementById("btnDownloadLedger").addEventListener("click", () => {
+      const blob = new Blob([document.getElementById("ledgerJson").textContent], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `ledger-${currentBlueprint.meta.id}.json`;
+      a.click();
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("pane-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Boot
+    loadBlueprint(BUILTIN_BLUEPRINTS["verify-cors-policy"]);
+  </script>
+</body>
+</html>

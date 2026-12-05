@@ -34,8 +34,17 @@ Instead of passing multi-page natural language instructions between agents, a **
 - **Bottom full-width rows (`postconditions`)** — Final assertions and optional child-blueprint emission (e.g., a `verification` blueprint emitting a cryptographically linked `remediation` blueprint).
 - **Immutable Master vs. Worker Copy** — A Master Bot holds the content-hashed Master Blueprint (`rai-c3/0.1`), while each autonomous worker runs on its own mutable Execution Ledger (`rai-c3-ledger/0.1`).
 
+## Interactive 2D Control Stack Visualizer
+
+Open [`visualizer/index.html`](visualizer/index.html) directly in any browser (zero build step or server required) to watch **RAI-C3** blueprints execute live:
+
+- **Green Completion:** Each box in the 2D merged-cell control stack lights up emerald green as preconditions, parallel stage cells, and postconditions pass.
+- **Flashing Red Error & Adaptive Recovery:** When a step hits an error (auto-demonstrated or manually triggered with **⚡ Inject Error** on any box), the cell **flashes red**, **locks all downstream Left-Edge Projection barriers**, and forces the agent to discard the failed approach and try new strategies (`strategies_tried[]`) until the box turns back **green**.
+- **Live Worker Ledger & Dual-Blueprint Handoff:** Inspect exact Left-Edge Projection dependencies, watch the live `rai-c3-ledger/0.1` JSON update in real time, download the ledger, or load your own `.rai-c3.json` files.
+
 ## Repository Contents
 
+- [`visualizer/index.html`](visualizer/index.html) — Self-contained interactive 2D Control Stack Visualizer with green completion, flashing-red error recovery loops, fault injection, and live Worker Ledger export.
 - [`SPEC.md`](SPEC.md) — Formal **RAI-C3 Protocol v0.1** specification (C3 architecture, grid grammar, Left-Edge Projection DAG derivation, immutability/hashing, ledger lifecycle, and dual-blueprint verification → remediation loop).
 - [`SUMMARY_2026-12-04.md`](SUMMARY_2026-12-04.md) — Dated summary of initial protocol design and validation work (`2026-12-04`).
 - [`schemas/rai-c3-template.schema.json`](schemas/rai-c3-template.schema.json) — JSON Schema (Draft 2020-12) for immutable Master Blueprints (`rai-c3/0.1`).

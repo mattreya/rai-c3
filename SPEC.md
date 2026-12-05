@@ -147,7 +147,7 @@ When the Master Bot assigns a Master Blueprint to a worker agent (e.g., a Hermes
 ### 5.1 Lifecycle States
 - **Ledger status:** `initialized` → `running` → `completed` | `failed` | `aborted`
 - **Precondition / Postcondition status:** `pending` → `running` → `passed` | `failed` | `skipped`
-- **Cell status:** `pending` → `ready` → `running` → `done` | `failed` | `blocked` | `skipped`
+- **Cell status:** `pending` → `ready` → `running` → (`retrying` on error until green) → `done` | `failed` | `blocked` | `skipped`
 
 ### 5.2 Deterministic State Transition Rules
 1. Only cells whose Left-Edge Projection dependencies are all `done` may transition `pending → ready → running`.
@@ -156,9 +156,10 @@ When the Master Bot assigns a Master Blueprint to a worker agent (e.g., a Hermes
    - `completed_at` (RFC 3339 UTC timestamp)
    - `output` (the artifact matching `cell.output`, or a content-addressed URI/hash)
    - `evidence` (concise proof/digest of execution)
-3. If a cell fails:
-   - If `attempt < gate.max_retries` and `gate.on_fail == "retry"`, increment `attempt` and re-run.
-   - If `gate.on_fail == "escalate"`, mark cell `blocked` and notify the Master Bot without mutating downstream cells.
+3. If a cell encounters an error:
+   - The barrier **locks**—downstream cells MUST NOT advance.
+   - If `attempt < gate.max_retries` and `gate.on_fail == "retry"` (or adaptive recovery is enabled), the cell enters **`retrying`** (visualized as a **flashing red alert**), appends the failed approach to `strategies_tried[]`, increments `attempt`, and forces the agent to formulate and execute a **new strategy** until the cell passes and turns **`done` (green)**.
+   - If retries are exhausted and `gate.on_fail == "escalate"`, mark cell `blocked` and notify the Master Bot without mutating downstream cells.
    - Otherwise (`"abort"`, default), mark cell `failed`, mark all downstream dependents `blocked`, and set ledger status to `failed`.
 4. **Auditability:** When returning the ledger to the Master Bot, the Master verifies:
    - `template_hash` matches the immutable Master Blueprint.
