@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raicipe.local/schemas/raicipe-ledger.schema.json",
+  "title": "Raicipe Worker Execution Ledger (raicipe-ledger/0.1)",
+  "description": "Mutable per-agent working copy referencing an immutable Master Raicipe Template.",
+  "type": "object",
+  "required": [
+    "protocol",
+    "run_id",
+    "agent_id",
+    "master_id",
+    "template_hash",
+    "status",
+    "created_at",
+    "precondition_states",
+    "cell_states",
+    "postcondition_states"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {
+      "const": "raicipe-ledger/0.1"
+    },
+    "run_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "agent_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "master_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+    },
+    "template_hash": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "template_snapshot": {
+      "description": "Read-only embedded copy of the Master Recipe. Its canonical SHA-256 MUST equal template_hash.",
+      "$ref": "raicipe-template.schema.json"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["initialized", "running", "completed", "failed", "aborted"]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "precondition_states": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/conditionState"
+      }
+    },
+    "cell_states": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/cellState"
+      }
+    },
+    "postcondition_states": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/conditionState"
+      }
+    },
+    "emitted_recipes": {
+      "type": "array",
+      "description": "Child Raicipe templates produced by this run (e.g. a Remediation recipe emitted by a Verification run).",
+      "default": [],
+      "items": {
+        "$ref": "raicipe-template.schema.json"
+      }
+    }
+  },
+  "$defs": {
+    "conditionState": {
+      "type": "object",
+      "required": ["status"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["pending", "running", "passed", "failed", "skipped"]
+        },
+        "started_at": { "type": "string", "format": "date-time" },
+        "completed_at": { "type": "string", "format": "date-time" },
+        "evidence": {},
+        "error": { "type": ["string", "null"] }
+      }
+    },
+    "cellState": {
+      "type": "object",
+      "required": ["status", "attempt"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["pending", "ready", "running", "done", "failed", "blocked", "skipped"]
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "started_at": { "type": "string", "format": "date-time" },
+        "completed_at": { "type": "string", "format": "date-time" },
+        "output": {},
+        "evidence_hash": {
+          "type": "string",
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "evidence": {},
+        "error": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

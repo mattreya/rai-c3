@@ -1,0 +1,85 @@
+{
+  "protocol": "raicipe/0.1",
+  "meta": {
+    "id": "verify-cors-policy",
+    "title": "Verify Staging CORS Policy Configuration",
+    "kind": "verification",
+    "version": "1.0.0",
+    "description": "Demonstrates parallel stage execution, join barriers, and remediation recipe emission for an autonomous swarm.",
+    "tags": ["swarm", "verification", "dual-recipe"]
+  },
+  "preconditions": [
+    {
+      "id": "P1",
+      "directive": "Confirm isolated staging sandbox is reachable and scope matches allowlist",
+      "role": "hermes.guard",
+      "gate": { "on_fail": "abort", "timeout_sec": 15 }
+    },
+    {
+      "id": "P2",
+      "directive": "Verify read-only mode is active; do not mutate staging configuration during verification",
+      "role": "hermes.guard",
+      "gate": { "on_fail": "abort" }
+    }
+  ],
+  "rows": [
+    { "id": "R1", "label": "Staging API base URL", "type": "endpoint", "source": "env://STAGING_API_URL" },
+    { "id": "R2", "label": "Allowed origins manifest", "type": "config", "source": "repo://config/cors.yaml" },
+    { "id": "R3", "label": "Untrusted origin test fixture", "type": "fixture", "value": "https://untrusted.example.invalid" },
+    { "id": "R4", "label": "Gateway middleware source", "type": "file", "source": "repo://src/middleware/cors.py" }
+  ],
+  "stages": ["Inspect", "Probe & Diff", "Synthesize", "Package"],
+  "cells": [
+    {
+      "id": "C1",
+      "rows": [1, 1],
+      "cols": [1, 1],
+      "action": "fetch baseline OPTIONS preflight headers",
+      "role": "hermes.inspector",
+      "output": { "name": "baseline_headers", "type": "json" },
+      "gate": { "max_retries": 2, "timeout_sec": 10, "on_fail": "retry" }
+    },
+    {
+      "id": "C2",
+      "rows": [2, 2],
+      "cols": [1, 1],
+      "action": "parse declared allowlist policy",
+      "role": "hermes.inspector",
+      "output": { "name": "expected_policy", "type": "json" }
+    },
+    {
+      "id": "C3",
+      "rows": [1, 3],
+      "cols": [2, 2],
+      "action": "compare preflight response for untrusted origin against expected allowlist",
+      "role": "hermes.verifier",
+      "output": { "name": "policy_diff", "type": "json" },
+      "gate": { "assert": "policy_diff.mismatch_detected == true", "on_fail": "abort" }
+    },
+    {
+      "id": "C4",
+      "rows": [1, 4],
+      "cols": [3, 3],
+      "action": "trace mismatch to exact line/rule in gateway middleware",
+      "role": "hermes.analyzer",
+      "output": { "name": "root_cause_report", "type": "json" }
+    },
+    {
+      "id": "C5",
+      "rows": [1, 4],
+      "cols": [4, 4],
+      "action": "draft ordered remediation Raicipe targeting root cause",
+      "role": "hermes.remediator",
+      "output": { "name": "remediation_draft", "type": "raicipe/0.1" }
+    }
+  ],
+  "postconditions": [
+    {
+      "id": "V1",
+      "directive": "Attach deterministic reproduction evidence and emit linked remediation Raicipe",
+      "role": "hermes.verifier",
+      "assert": "len(emitted_recipes) == 1 && emitted_recipes[0].meta.kind == 'remediation'",
+      "emits_recipe_kind": "remediation"
+    }
+  ]
+}

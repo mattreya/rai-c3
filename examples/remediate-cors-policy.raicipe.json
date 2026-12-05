@@ -1,0 +1,87 @@
+{
+  "protocol": "raicipe/0.1",
+  "meta": {
+    "id": "remediate-cors-policy",
+    "title": "Remediate Staging CORS Policy Configuration",
+    "kind": "remediation",
+    "version": "1.0.0",
+    "description": "Ordered mitigation recipe emitted by verify-cors-policy to enforce strict origin allowlisting.",
+    "tags": ["swarm", "remediation", "dual-recipe"],
+    "links": {
+      "remediates_template_hash": "sha256:556e73abc02c9eee1e51f44ac46829187b6b9fe21497b4d366e0ebd2d2899c16",
+      "parent_run_id": "run-hermes-01-20261204-0001"
+    }
+  },
+  "preconditions": [
+    {
+      "id": "P1",
+      "directive": "Create isolated git branch and snapshot current staging middleware config for rollback",
+      "role": "hermes.remediator",
+      "gate": { "on_fail": "abort" }
+    }
+  ],
+  "rows": [
+    { "id": "R1", "label": "Gateway middleware source", "type": "file", "source": "repo://src/middleware/cors.py" },
+    { "id": "R2", "label": "Allowed origins manifest", "type": "config", "source": "repo://config/cors.yaml" },
+    { "id": "R3", "label": "CORS unit & integration test suite", "type": "file", "source": "repo://tests/test_cors.py" },
+    { "id": "R4", "label": "Staging deployment target", "type": "service", "source": "env://STAGING_API_URL" }
+  ],
+  "stages": ["Patch", "Test", "Deploy", "Verify"],
+  "cells": [
+    {
+      "id": "C1",
+      "rows": [1, 2],
+      "cols": [1, 1],
+      "action": "replace wildcard origin reflection with strict allowlist lookup from cors.yaml",
+      "role": "hermes.remediator",
+      "output": { "name": "cors_patch", "type": "git_diff" }
+    },
+    {
+      "id": "C2",
+      "rows": [3, 3],
+      "cols": [1, 1],
+      "action": "add regression test asserting untrusted origins receive no Access-Control-Allow-Origin header",
+      "role": "hermes.tester",
+      "output": { "name": "test_patch", "type": "git_diff" }
+    },
+    {
+      "id": "C3",
+      "rows": [1, 3],
+      "cols": [2, 2],
+      "action": "run unit and integration test suite",
+      "role": "hermes.tester",
+      "output": { "name": "test_report", "type": "json" },
+      "gate": { "assert": "test_report.failed == 0", "max_retries": 1, "on_fail": "abort" }
+    },
+    {
+      "id": "C4",
+      "rows": [1, 4],
+      "cols": [3, 3],
+      "action": "roll out patched middleware to staging sandbox",
+      "role": "hermes.deployer",
+      "output": { "name": "deploy_receipt", "type": "json" },
+      "gate": { "timeout_sec": 120, "on_fail": "escalate" }
+    },
+    {
+      "id": "C5",
+      "rows": [1, 4],
+      "cols": [4, 4],
+      "action": "re-execute verify-cors-policy against staging and confirm mismatch is resolved",
+      "role": "hermes.verifier",
+      "params": {
+        "verification_template_hash": "sha256:556e73abc02c9eee1e51f44ac46829187b6b9fe21497b4d366e0ebd2d2899c16",
+        "expect_reproduced": false
+      },
+      "output": { "name": "regression_result", "type": "json" },
+      "gate": { "assert": "regression_result.reproduced == false", "on_fail": "escalate" }
+    }
+  ],
+  "postconditions": [
+    {
+      "id": "V1",
+      "directive": "Confirm rollback snapshot is clean and submit verified remediation ledger to Master Bot",
+      "role": "hermes.verifier",
+      "assert": "regression_result.reproduced == false && test_report.failed == 0"
+    }
+  ]
+}

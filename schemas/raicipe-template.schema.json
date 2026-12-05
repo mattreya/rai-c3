@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raicipe.local/schemas/raicipe-template.schema.json",
+  "title": "Raicipe Master Template (raicipe/0.1)",
+  "description": "Immutable 2D grid-encoded execution protocol for autonomous agent swarms.",
+  "type": "object",
+  "required": ["protocol", "meta", "rows", "cells"],
+  "additionalProperties": false,
+  "properties": {
+    "protocol": {
+      "const": "raicipe/0.1"
+    },
+    "meta": {
+      "type": "object",
+      "required": ["id", "title", "kind", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["workflow", "verification", "remediation"]
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
+          },
+          "uniqueItems": true
+        },
+        "links": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "remediates_template_hash": {
+              "$ref": "#/$defs/sha256Ref"
+            },
+            "verifies_template_hash": {
+              "$ref": "#/$defs/sha256Ref"
+            },
+            "parent_run_id": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "preconditions": {
+      "type": "array",
+      "description": "Top full-width spanning rows: global setup, invariants, and scope boundaries.",
+      "default": [],
+      "items": {
+        "type": "object",
+        "required": ["id", "directive"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/nodeId" },
+          "directive": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "role": { "type": "string", "minLength": 1 },
+          "gate": { "$ref": "#/$defs/gate" },
+          "required": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    },
+    "rows": {
+      "type": "array",
+      "description": "Ordered Column 0 inputs/resources (1-indexed by array position).",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/nodeId" },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "type": {
+            "type": "string",
+            "description": "Semantic resource type (e.g. ingredient, file, config, fixture, service, secret_ref)."
+          },
+          "source": {
+            "type": "string",
+            "description": "Optional URI, path, or locator."
+          },
+          "value": {
+            "description": "Optional structured literal value or quantity."
+          },
+          "metadata": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "stages": {
+      "description": "Optional explicit stage column headers (1..M) or column count.",
+      "oneOf": [
+        { "type": "integer", "minimum": 1 },
+        {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+        }
+      ]
+    },
+    "cells": {
+      "type": "array",
+      "description": "Action cells spanning 1-based [row_start, row_end] and [col_start, col_end].",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "rows", "cols", "action"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/nodeId" },
+          "rows": { "$ref": "#/$defs/spanRange" },
+          "cols": { "$ref": "#/$defs/spanRange" },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1
+          },
+          "params": {
+            "type": "object"
+          },
+          "output": {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "type": { "type": "string" },
+              "schema_ref": { "type": "string" }
+            }
+          },
+          "gate": { "$ref": "#/$defs/gate" },
+          "refs": {
+            "type": "array",
+            "description": "Non-adjacent upstream cell or row IDs (non-planar DAG escape hatch).",
+            "items": { "$ref": "#/$defs/nodeId" },
+            "uniqueItems": true
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 280
+          }
+        }
+      }
+    },
+    "postconditions": {
+      "type": "array",
+      "description": "Bottom full-width spanning rows: verification assertions and child recipe emission.",
+      "default": [],
+      "items": {
+        "type": "object",
+        "required": ["id", "directive"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/nodeId" },
+          "directive": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "role": { "type": "string", "minLength": 1 },
+          "assert": { "type": "string" },
+          "emits_recipe_kind": {
+            "type": "string",
+            "enum": ["workflow", "verification", "remediation"]
+          },
+          "required": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "nodeId": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$"
+    },
+    "sha256Ref": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "spanRange": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        { "type": "integer", "minimum": 1 },
+        { "type": "integer", "minimum": 1 }
+      ],
+      "items": false
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "assert": { "type": "string", "minLength": 1 },
+        "max_retries": { "type": "integer", "minimum": 0, "default": 0 },
+        "timeout_sec": { "type": "integer", "minimum": 1 },
+        "on_fail": {
+          "type": "string",
+          "enum": ["abort", "retry", "escalate", "skip"],
+          "default": "abort"
+        }
+      }
+    }
+  }
+}

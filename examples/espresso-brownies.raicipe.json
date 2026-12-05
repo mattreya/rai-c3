@@ -1,0 +1,70 @@
+{
+  "protocol": "raicipe/0.1",
+  "meta": {
+    "id": "espresso-brownies",
+    "title": "Espresso Brownies (Canonical Grid Example)",
+    "kind": "workflow",
+    "version": "1.0.0",
+    "description": "1:1 Raicipe encoding of the reference tabular brownie recipe screenshot.",
+    "tags": ["reference", "hello-world"]
+  },
+  "preconditions": [
+    {
+      "id": "P1",
+      "directive": "Butter and flour an 8x8-in pan"
+    },
+    {
+      "id": "P2",
+      "directive": "Preheat oven to 350°F (170°C)"
+    }
+  ],
+  "rows": [
+    { "id": "R1", "label": "4 oz (115 g) unsalted butter", "type": "ingredient" },
+    { "id": "R2", "label": "1 cup (200 g) sugar", "type": "ingredient" },
+    { "id": "R3", "label": "1/4 tsp. (2.5 mL) vanilla extract", "type": "ingredient" },
+    { "id": "R4", "label": "1 shot (4 Tbs; 60 mL) fresh brewed espresso or very strong coffee", "type": "ingredient" },
+    { "id": "R5", "label": "2 large (100 g) eggs", "type": "ingredient" },
+    { "id": "R6", "label": "1/2 cup (80 g) all-purpose flour", "type": "ingredient" },
+    { "id": "R7", "label": "1/3 cup (80 g) Hershey's cocoa powder", "type": "ingredient" },
+    { "id": "R8", "label": "1/4 tsp. (1.3 g) baking soda", "type": "ingredient" },
+    { "id": "R9", "label": "1/4 tsp. (1.5 g) table salt", "type": "ingredient" }
+  ],
+  "cells": [
+    {
+      "id": "C1",
+      "rows": [1, 1],
+      "cols": [1, 1],
+      "action": "melt"
+    },
+    {
+      "id": "C2",
+      "rows": [1, 4],
+      "cols": [2, 2],
+      "action": "mix"
+    },
+    {
+      "id": "C3",
+      "rows": [1, 5],
+      "cols": [3, 3],
+      "action": "mix"
+    },
+    {
+      "id": "C4",
+      "rows": [1, 9],
+      "cols": [4, 4],
+      "action": "fold in"
+    },
+    {
+      "id": "C5",
+      "rows": [1, 9],
+      "cols": [5, 5],
+      "action": "bake 350°F (170°C) 30 to 40 min",
+      "params": {
+        "temp_f": 350,
+        "temp_c": 170,
+        "duration_min": [30, 40]
+      }
+    }
+  ],
+  "postconditions": []
+}
