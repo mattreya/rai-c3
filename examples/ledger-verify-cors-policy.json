@@ -1,9 +1,9 @@
 {
-  "protocol": "raicipe-ledger/0.1",
+  "protocol": "rai-c3-ledger/0.1",
   "run_id": "run-hermes-01-20261204-0001",
   "agent_id": "hermes-worker-01",
   "master_id": "verify-cors-policy",
-  "template_hash": "sha256:556e73abc02c9eee1e51f44ac46829187b6b9fe21497b4d366e0ebd2d2899c16",
+  "template_hash": "sha256:35277cbb7cddee11320979c5c3a589324051884e9adb04e45d26ab61a4e59736",
   "status": "completed",
   "created_at": "2026-12-04T16:10:00Z",
   "updated_at": "2026-12-04T16:12:45Z",
@@ -65,7 +65,7 @@
       "attempt": 1,
       "started_at": "2026-12-04T16:11:11Z",
       "completed_at": "2026-12-04T16:12:30Z",
-      "output": { "emitted_recipe_id": "remediate-cors-policy" }
+      "output": { "emitted_blueprint_id": "remediate-cors-policy" }
     }
   },
   "postcondition_states": {
@@ -76,18 +76,18 @@
       "evidence": { "emitted_count": 1, "emitted_kind": "remediation" }
     }
   },
-  "emitted_recipes": [
+  "emitted_blueprints": [
     {
-      "protocol": "raicipe/0.1",
+      "protocol": "rai-c3/0.1",
       "meta": {
         "id": "remediate-cors-policy",
         "title": "Remediate Staging CORS Policy Configuration",
         "kind": "remediation",
         "version": "1.0.0",
-        "description": "Ordered mitigation recipe emitted by verify-cors-policy to enforce strict origin allowlisting.",
-        "tags": ["swarm", "remediation", "dual-recipe"],
+        "description": "Ordered mitigation blueprint emitted by verify-cors-policy to enforce strict origin allowlisting.",
+        "tags": ["swarm", "remediation", "dual-blueprint"],
         "links": {
-          "remediates_template_hash": "sha256:556e73abc02c9eee1e51f44ac46829187b6b9fe21497b4d366e0ebd2d2899c16",
+          "remediates_template_hash": "sha256:35277cbb7cddee11320979c5c3a589324051884e9adb04e45d26ab61a4e59736",
           "parent_run_id": "run-hermes-01-20261204-0001"
         }
       },
@@ -148,7 +148,7 @@
           "action": "re-execute verify-cors-policy against staging and confirm mismatch is resolved",
           "role": "hermes.verifier",
           "params": {
-            "verification_template_hash": "sha256:556e73abc02c9eee1e51f44ac46829187b6b9fe21497b4d366e0ebd2d2899c16",
+            "verification_template_hash": "sha256:35277cbb7cddee11320979c5c3a589324051884e9adb04e45d26ab61a4e59736",
             "expect_reproduced": false
           },
           "output": { "name": "regression_result", "type": "json" },

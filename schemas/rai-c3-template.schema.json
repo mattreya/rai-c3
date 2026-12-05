@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raicipe.local/schemas/raicipe-template.schema.json",
-  "title": "Raicipe Master Template (raicipe/0.1)",
-  "description": "Immutable 2D grid-encoded execution protocol for autonomous agent swarms.",
+  "$id": "https://rai-c3.local/schemas/rai-c3-template.schema.json",
+  "title": "RAI-C3 Master Blueprint (rai-c3/0.1)",
+  "description": "Immutable 2D grid-encoded Command, Control, and Communications (C3) protocol blueprint for autonomous RAI-OS agent swarms.",
   "type": "object",
   "required": ["protocol", "meta", "rows", "cells"],
   "additionalProperties": false,
   "properties": {
     "protocol": {
-      "const": "raicipe/0.1"
+      "const": "rai-c3/0.1"
     },
     "meta": {
       "type": "object",
@@ -180,7 +180,7 @@
     },
     "postconditions": {
       "type": "array",
-      "description": "Bottom full-width spanning rows: verification assertions and child recipe emission.",
+      "description": "Bottom full-width spanning rows: verification assertions and child blueprint emission.",
       "default": [],
       "items": {
         "type": "object",
@@ -195,7 +195,7 @@
           },
           "role": { "type": "string", "minLength": 1 },
           "assert": { "type": "string" },
-          "emits_recipe_kind": {
+          "emits_blueprint_kind": {
             "type": "string",
             "enum": ["workflow", "verification", "remediation"]
           },

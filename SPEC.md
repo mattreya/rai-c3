@@ -1,15 +1,21 @@
-# The Raicipe Protocol Specification (`raicipe/0.1`)
+# The RAI-C3 Protocol Specification (`rai-c3/0.1`)
 
 **Status:** Draft v0.1  
-**Purpose:** A visual-first, grid-encoded execution and inter-agent communication protocol designed to eliminate instruction drift, enforce strict execution ordering, and enable deterministic handoffs across autonomous agent swarms (e.g., Rai-os / Hermes).
+**Origin:** Raiolabs — makers of **RAI-OS**, the autonomous swarm operating system  
+**Acronym Meaning:** **RAI-C3** = **RAI** (RAI-OS / Raiolabs) + **C3** (**Command, Control, and Communications**)  
+**Purpose:** A visual-first, grid-encoded execution and inter-agent communication protocol designed to eliminate instruction drift, enforce strict execution ordering, and enable deterministic handoffs across autonomous agent swarms (e.g., RAI-OS / Hermes).
 
 ---
 
-## 1. Core Concept
+## 1. The Meaning Behind RAI-C3 & Core Concept
 
 Traditional multi-agent prompts rely on multi-page natural language instructions. As agents summarize and pass prose to one another, intent degrades ("telephone game"), steps execute out of order, and agents drift outside their assigned scope.
 
-The **Raicipe Protocol** encodes an execution plan as a **2D topological Directed Acyclic Graph (DAG) flattened onto a grid**—visually identical to a tabular recipe with merged cells (`rowspan` and `colspan`):
+**RAI-C3** adapts the classic **C3 (Command, Control, and Communications)** framework to autonomous AI swarms by flattening a topologically ordered Directed Acyclic Graph (DAG) into a 2D merged-cell grid—visually inspired by tabular engineering recipe layouts (`rowspan` and `colspan`):
+
+- **Command:** Every mission starts from an immutable, SHA-256 content-hashed **Master Blueprint** (`rai-c3/0.1`) owned by the Master Bot—defining *what* must be done with zero ambiguity.
+- **Control:** Grid geometry (**Left-Edge Projection**), column barriers, preconditions, and gates deterministically enforce *exact execution order and scope*—preventing drift or premature actions.
+- **Communications:** Agents never play prose "telephone." They execute on isolated mutable **Worker Execution Ledgers** (`rai-c3-ledger/0.1`), emitting typed cell artifacts and cryptographically linked child blueprints.
 
 ```text
 +-------------------------------------------------------------------------+
@@ -44,16 +50,16 @@ The **Raicipe Protocol** encodes an execution plan as a **2D topological Directe
 
 ## 2. Two-Document Architecture: Master vs. Working Copy
 
-To prevent state corruption and task drift across autonomous agents, Raicipe strictly separates the **blueprint** from the **execution instance**:
+To prevent state corruption and task drift across autonomous agents, **RAI-C3** strictly separates **Command** (the immutable blueprint) from **Communications/Execution** (the per-agent ledger):
 
 | Document Type | Protocol Identifier | Owner | Mutability | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| **Master Recipe** (`RaicipeTemplate`) | `raicipe/0.1` | Master Bot / Orchestrator | **Immutable** (content-hashed) | Canonical source of truth defining inputs, order, spans, and gates. |
-| **Worker Copy** (`RaicipeLedger`) | `raicipe-ledger/0.1` | Individual Worker Agent | **Append/State-Mutable** | Per-agent execution ledger tracking cell statuses, artifacts, evidence, and emitted child recipes. |
+| **Master Blueprint** (`RaiC3Template`) | `rai-c3/0.1` | Master Bot / Orchestrator | **Immutable** (content-hashed) | Canonical source of truth defining inputs, order, spans, and gates. |
+| **Worker Copy** (`RaiC3Ledger`) | `rai-c3-ledger/0.1` | Individual Worker Agent | **Append/State-Mutable** | Per-agent execution ledger tracking cell statuses, artifacts, evidence, and emitted child blueprints. |
 
 ### Immutability & Content Addressing
-Every Master Recipe is uniquely identified by its **`template_hash`**:
-1. Serialize the Master Recipe JSON in canonical form (UTF-8, object keys sorted lexicographically, no insignificant whitespace, per RFC 8785 / JCS).
+Every Master Blueprint is uniquely identified by its **`template_hash`**:
+1. Serialize the Master Blueprint JSON in canonical form (UTF-8, object keys sorted lexicographically, no insignificant whitespace, per RFC 8785 / JCS).
 2. Compute `SHA-256` over the canonical UTF-8 byte sequence.
 3. Format as `sha256:<64-lowercase-hex-chars>`.
 
@@ -61,10 +67,10 @@ Every Master Recipe is uniquely identified by its **`template_hash`**:
 
 ---
 
-## 3. Master Recipe Structure (`raicipe/0.1`)
+## 3. Master Blueprint Structure (`rai-c3/0.1`)
 
 ### 3.1 Top-Level Fields
-- `protocol` *(string, required)*: `"raicipe/0.1"`
+- `protocol` *(string, required)*: `"rai-c3/0.1"`
 - `meta` *(object, required)*:
   - `id` *(string, required)*: Slug identifier (`^[a-z0-9][a-z0-9._-]{1,63}$`).
   - `title` *(string, required)*: Human-readable title.
@@ -72,7 +78,7 @@ Every Master Recipe is uniquely identified by its **`template_hash`**:
   - `version` *(string, required)*: SemVer string (e.g. `"1.0.0"`).
   - `description` *(string, optional)*: Brief summary (recommended <= 240 chars).
   - `tags` *(string[], optional)*: Classification labels.
-  - `links` *(object, optional)*: Cryptographic linkage to paired recipes (see Section 6):
+  - `links` *(object, optional)*: Cryptographic linkage to paired blueprints (see Section 6):
     - `remediates_template_hash` *(string)*
     - `verifies_template_hash` *(string)*
     - `parent_run_id` *(string)*
@@ -94,7 +100,7 @@ Every Master Recipe is uniquely identified by its **`template_hash`**:
     - `refs` *(string[], optional)*: Explicit non-adjacent `cell.id` or `row.id` references (non-planar DAG escape hatch).
     - `notes` *(string, optional)*: Tight constraint note (max 280 chars to prevent prose creep).
 - `postconditions` *(array, optional, default `[]`)*: Bottom spanning rows.
-  - Each item: `{ id, directive, role?, assert?, emits_recipe_kind?, required? }`
+  - Each item: `{ id, directive, role?, assert?, emits_blueprint_kind?, required? }`
 
 ---
 
@@ -134,9 +140,9 @@ A cell `T` is **terminal** if no other cell lists `T` in its derived `upstream_c
 
 ---
 
-## 5. Worker Execution Ledger (`raicipe-ledger/0.1`)
+## 5. Worker Execution Ledger (`rai-c3-ledger/0.1`)
 
-When the Master Bot assigns a Master Recipe to a worker agent (e.g., a Hermes agent in Rai-os), it mints a **Worker Copy**:
+When the Master Bot assigns a Master Blueprint to a worker agent (e.g., a Hermes agent in RAI-OS), it mints a **Worker Copy**:
 
 ### 5.1 Lifecycle States
 - **Ledger status:** `initialized` → `running` → `completed` | `failed` | `aborted`
@@ -155,31 +161,31 @@ When the Master Bot assigns a Master Recipe to a worker agent (e.g., a Hermes ag
    - If `gate.on_fail == "escalate"`, mark cell `blocked` and notify the Master Bot without mutating downstream cells.
    - Otherwise (`"abort"`, default), mark cell `failed`, mark all downstream dependents `blocked`, and set ledger status to `failed`.
 4. **Auditability:** When returning the ledger to the Master Bot, the Master verifies:
-   - `template_hash` matches the immutable Master Recipe.
+   - `template_hash` matches the immutable Master Blueprint.
    - Every executed cell's `started_at >= max(upstream.completed_at)`.
    - All required preconditions and postconditions are `passed`.
 
 ---
 
-## 6. Dual-Recipe Loop (Verification → Remediation)
+## 6. Dual-Blueprint Loop (Verification → Remediation)
 
-Raicipe natively supports a closed-loop workflow where one recipe produces a second recipe as its verified deliverable:
+**RAI-C3** natively supports a closed-loop workflow where one blueprint produces a second blueprint as its verified deliverable:
 
-1. **Recipe A (`kind: "verification"`)**:
-   - Master Bot dispatches immutable Recipe A to Worker 1.
+1. **Blueprint A (`kind: "verification"`)**:
+   - Master Bot dispatches immutable Blueprint A to Worker 1.
    - Worker 1 executes its own Working Copy (`Ledger A`), step-by-step across columns, confirming preconditions and reproducing/verifying the exact target behavior in the grid.
-   - The final postcondition (`emits_recipe_kind: "remediation"`) requires Worker 1 to emit **Recipe B (`kind: "remediation"`)** in `ledger.emitted_recipes[]`, stamped with:
+   - The final postcondition (`emits_blueprint_kind: "remediation"`) requires Worker 1 to emit **Blueprint B (`kind: "remediation"`)** in `ledger.emitted_blueprints[]`, stamped with:
      ```json
      "links": {
-       "remediates_template_hash": "<template_hash of Recipe A>",
+       "remediates_template_hash": "<template_hash of Blueprint A>",
        "parent_run_id": "<run_id of Ledger A>"
      }
      ```
-2. **Recipe B (`kind: "remediation"`)**:
-   - Uses the exact same Raicipe grid grammar to specify ordered mitigation, patching, configuration hardening, or removal steps.
-   - Its bottom `postcondition` specifies a regression check: re-running Recipe A against the remediated target and asserting that the condition no longer reproduces.
+2. **Blueprint B (`kind: "remediation"`)**:
+   - Uses the exact same RAI-C3 grid grammar to specify ordered mitigation, patching, configuration hardening, or removal steps.
+   - Its bottom `postcondition` specifies a regression check: re-running Blueprint A against the remediated target and asserting that the condition no longer reproduces.
 3. **Closed-Loop Verification**:
-   - Master Bot freezes Recipe B as an immutable template (computing its own `template_hash`) and can dispatch a fresh Worker 2 to execute Recipe B + re-run Recipe A—closing the loop with zero free-form prose ambiguity.
+   - Master Bot freezes Blueprint B as an immutable blueprint (computing its own `template_hash`) and can dispatch a fresh Worker 2 to execute Blueprint B + re-run Blueprint A—closing the loop with zero free-form prose ambiguity.
 
 ---
 
@@ -189,7 +195,7 @@ The canonical JSON wire format is designed for lossless bidirectional projection
 
 1. **Spreadsheet View (`.xlsx` / Google Sheets)**
    - **Sheet 1 (`Grid`):** Visual table identical to the box diagram (`preconditions` merged across `A..last_col`, `rows` in Column `A`, `cells` merged across their `rows`/`cols` coordinates, `postconditions` merged across the bottom). Color-coded fill reflects live ledger state (`#e5e7eb` pending, `#fef08a` running, `#bbf7d0` done, `#fecaca` failed).
-   - **Sheet 2 (`_raicipe_meta`):** Hidden metadata sheet holding `meta`, `template_hash`, cell `params`/`gate`/`output`/`refs`, ensuring 100% lossless round-tripping.
+   - **Sheet 2 (`_rai_c3_meta`):** Hidden metadata sheet holding `meta`, `template_hash`, cell `params`/`gate`/`output`/`refs`, ensuring 100% lossless round-tripping.
 2. **HTML Table View (`<table>`)**
    - Uses native `colspan` and `rowspan` attributes + `data-cell-id` and `data-status` attributes. Renders cleanly in any browser, terminal viewer, or dashboard, and is natively parseable by LLMs.
 3. **Agent Context Slice (Token-Minimal Prompt Packet)**

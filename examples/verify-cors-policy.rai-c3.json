@@ -1,12 +1,12 @@
 {
-  "protocol": "raicipe/0.1",
+  "protocol": "rai-c3/0.1",
   "meta": {
     "id": "verify-cors-policy",
     "title": "Verify Staging CORS Policy Configuration",
     "kind": "verification",
     "version": "1.0.0",
-    "description": "Demonstrates parallel stage execution, join barriers, and remediation recipe emission for an autonomous swarm.",
-    "tags": ["swarm", "verification", "dual-recipe"]
+    "description": "Demonstrates parallel stage execution, join barriers, and remediation blueprint emission for an autonomous RAI-OS swarm.",
+    "tags": ["swarm", "verification", "dual-blueprint"]
   },
   "preconditions": [
     {
@@ -68,18 +68,18 @@
       "id": "C5",
       "rows": [1, 4],
       "cols": [4, 4],
-      "action": "draft ordered remediation Raicipe targeting root cause",
+      "action": "draft ordered remediation RAI-C3 blueprint targeting root cause",
       "role": "hermes.remediator",
-      "output": { "name": "remediation_draft", "type": "raicipe/0.1" }
+      "output": { "name": "remediation_draft", "type": "rai-c3/0.1" }
     }
   ],
   "postconditions": [
     {
       "id": "V1",
-      "directive": "Attach deterministic reproduction evidence and emit linked remediation Raicipe",
+      "directive": "Attach deterministic reproduction evidence and emit linked remediation RAI-C3 blueprint",
       "role": "hermes.verifier",
-      "assert": "len(emitted_recipes) == 1 && emitted_recipes[0].meta.kind == 'remediation'",
-      "emits_recipe_kind": "remediation"
+      "assert": "len(emitted_blueprints) == 1 && emitted_blueprints[0].meta.kind == 'remediation'",
+      "emits_blueprint_kind": "remediation"
     }
   ]
 }

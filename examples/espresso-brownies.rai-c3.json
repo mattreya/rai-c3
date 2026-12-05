@@ -1,11 +1,11 @@
 {
-  "protocol": "raicipe/0.1",
+  "protocol": "rai-c3/0.1",
   "meta": {
     "id": "espresso-brownies",
     "title": "Espresso Brownies (Canonical Grid Example)",
     "kind": "workflow",
     "version": "1.0.0",
-    "description": "1:1 Raicipe encoding of the reference tabular brownie recipe screenshot.",
+    "description": "1:1 RAI-C3 encoding of the reference tabular recipe grid screenshot.",
     "tags": ["reference", "hello-world"]
   },
   "preconditions": [
