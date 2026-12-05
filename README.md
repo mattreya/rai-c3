@@ -8,6 +8,12 @@
   <strong>From Raiolabs... the makers of RAI-OS and the first autonomous swarm operating system.</strong>
 </p>
 
+<p align="center">
+  <a href="https://mattreya.github.io/rai-c3/visualizer/"><strong>▶ Launch Live 2D Control Stack Visualizer</strong></a>
+  &nbsp;·&nbsp;
+  <a href="SPEC.md"><strong>Read the RAI-C3 Spec</strong></a>
+</p>
+
 ---
 
 A visual-first, 2D grid-encoded **Command, Control, and Communications (C3)** protocol designed to prevent instruction drift, enforce strict stage ordering, and enable deterministic Master/Worker handoffs across autonomous **RAI-OS** agent swarms.
@@ -36,7 +42,7 @@ Instead of passing multi-page natural language instructions between agents, a **
 
 ## Interactive 2D Control Stack Visualizer
 
-Open [`visualizer/index.html`](visualizer/index.html) directly in any browser (zero build step or server required) to watch **RAI-C3** blueprints execute live:
+**[▶ Launch the Live Visualizer](https://mattreya.github.io/rai-c3/visualizer/)** directly in your browser (or open [`visualizer/index.html`](visualizer/index.html) locally—zero build step or server required) to watch **RAI-C3** blueprints execute live:
 
 - **Green Completion:** Each box in the 2D merged-cell control stack lights up emerald green as preconditions, parallel stage cells, and postconditions pass.
 - **Flashing Red Error & Adaptive Recovery:** When a step hits an error (auto-demonstrated or manually triggered with **⚡ Inject Error** on any box), the cell **flashes red**, **locks all downstream Left-Edge Projection barriers**, and forces the agent to discard the failed approach and try new strategies (`strategies_tried[]`) until the box turns back **green**.
